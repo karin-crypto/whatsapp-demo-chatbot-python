@@ -365,6 +365,13 @@ chat_gpt_error:
   es: "Lo siento, hubo un error al procesar tu mensaje. Por favor, inténtalo de nuevo o vuelve al menú escribiendo *menu*."
   ar: ""
   kz: "Кешіріңіз, сіздің хабарламаңызды өңдеу кезінде қате орын алды. Қайталап көріңіз немесе *меню* деп жазу арқылы мәзірге оралыңыз."
+chat_gpt_private_only:
+  ru: "Разговор с ChatGPT доступен только в личном чате с ботом."
+  en: "The ChatGPT conversation is only available in a private chat with the bot."
+  he: "שיחה עם ChatGPT זמינה רק בצ'אט פרטי עם הבוט."
+  es: "La conversación con ChatGPT solo está disponible en un chat privado con el bot."
+  ar: ""
+  kz: "ChatGPT-мен әңгіме тек ботпен жеке чатта қолжетімді."
 menu_button_text:
   ru: "меню"
   en: "menu"

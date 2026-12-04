@@ -27,6 +27,18 @@ AVAILABLE_LANGUAGES = {
 
 LANGUAGE_CODE_KEY = "language_code"
 LAST_INTERACTION_KEY = "last_interaction_ts"
+CHAT_GPT_CHAT_KEY = "chat_gpt_chat_id"
+
+
+def is_private_chat(notification: Notification) -> bool:
+    """
+    Returns `True` only for a one-to-one chat with the sender.
+
+    In a group chat the chat id is the group's id, not the sender's.
+    """
+
+    chat = notification.chat
+    return bool(chat) and chat == notification.sender and not chat.endswith("@g.us")
 
 
 def api_token_log_hider(token: str | None) -> str:
