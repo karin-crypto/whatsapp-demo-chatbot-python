@@ -365,6 +365,27 @@ chat_gpt_error:
   es: "Lo siento, hubo un error al procesar tu mensaje. Por favor, inténtalo de nuevo o vuelve al menú escribiendo *menu*."
   ar: ""
   kz: "Кешіріңіз, сіздің хабарламаңызды өңдеу кезінде қате орын алды. Қайталап көріңіз немесе *меню* деп жазу арқылы мәзірге оралыңыз."
+chat_gpt_prompt_too_long:
+  ru: "Сообщение слишком длинное. Пожалуйста, уложитесь в {max_characters} символов."
+  en: "Your message is too long. Please keep it under {max_characters} characters."
+  he: "ההודעה ארוכה מדי. אנא הגבל אותה ל-{max_characters} תווים."
+  es: "Tu mensaje es demasiado largo. Por favor, no superes los {max_characters} caracteres."
+  ar: ""
+  kz: "Хабарлама тым ұзын. Өтінеміз, {max_characters} таңбадан аспаңыз."
+chat_gpt_busy:
+  ru: "Пожалуйста, дождитесь ответа на предыдущее сообщение."
+  en: "Please wait for the answer to your previous message."
+  he: "אנא המתן לתשובה להודעה הקודמת שלך."
+  es: "Por favor, espera la respuesta a tu mensaje anterior."
+  ar: ""
+  kz: "Алдыңғы хабарламаңызға жауапты күтіңіз."
+chat_gpt_quota_exceeded:
+  ru: "Вы исчерпали лимит запросов к ChatGPT в этом демо. Попробуйте позже или вернитесь в меню, набрав *меню*."
+  en: "You have reached the ChatGPT request limit for this demo. Please try again later or return to the menu by typing *menu*."
+  he: "הגעת למגבלת הבקשות ל-ChatGPT בהדגמה זו. אנא נסה שוב מאוחר יותר או חזור לתפריט על ידי הקלדת *menu*."
+  es: "Has alcanzado el límite de solicitudes a ChatGPT en esta demo. Inténtalo más tarde o vuelve al menú escribiendo *menu*."
+  ar: ""
+  kz: "Осы демодағы ChatGPT сұраныстарының лимитіне жеттіңіз. Кейінірек қайталап көріңіз немесе *меню* деп жазу арқылы мәзірге оралыңыз."
 menu_button_text:
   ru: "меню"
   en: "menu"

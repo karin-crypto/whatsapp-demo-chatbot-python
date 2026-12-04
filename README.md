@@ -404,14 +404,17 @@ If the OpenAI API key is not configured, the chatbot will display an error messa
 The ChatGPT integration is configured in the bot initialization:
 
 ```python
-gpt_bot = WhatsappGptBot(
+gpt_bot = BoundedWhatsappGptBot(
     id_instance=config.user_id,
     api_token_instance=config.api_token_id,
     openai_api_key=config.openai_api_key,
     model="gpt-4o",
     system_message="You are a helpful assistant in a WhatsApp chat. Be concise and accurate in your responses.",
     max_history_length=10,
-    temperature=0.7
+    temperature=0.7,
+    max_completion_tokens=MAX_COMPLETION_TOKENS,
+    max_input_characters=MAX_INPUT_CHARACTERS,
+    request_timeout=REQUEST_TIMEOUT,
 )
 ```
 
@@ -420,6 +423,14 @@ You can customize the following parameters:
 - `system_message`: The system prompt that guides ChatGPT's behavior
 - `max_history_length`: Number of previous messages to maintain in context
 - `temperature`: Controls randomness in responses (0.0-1.0)
+
+Usage limits are defined in `internal/chat_gpt.py`:
+- `MAX_PROMPTS_PER_SENDER` / `QUOTA_WINDOW_SECONDS`: ChatGPT requests allowed per sender in a rolling window (3 per 24 hours)
+- `MAX_PROMPT_CHARACTERS`: Longest message or caption forwarded to the model (1000 characters)
+- `MAX_COMPLETION_TOKENS`: Completion token cap per reply (512)
+- `REQUEST_TIMEOUT`: Deadline for each OpenAI request (30 seconds, no retries)
+
+Model calls run on a small worker pool, so the bot keeps answering other users while a reply is being generated.
 
 ### Usage
 
