@@ -8,6 +8,7 @@ from yaml import safe_load
 
 from internal.config import init_config
 from internal.envs import init_envs
+from internal.group_quota import reserve_group_creation
 from internal.logger import init_logger
 from internal.utils import (
     AVAILABLE_LANGUAGES,
@@ -1133,9 +1134,21 @@ def group_creation_1_option_handler(notification: Notification) -> None:
             f'{answers_data["links"][sender_lang_code]["groups_documentation"]}'
         )
 
+        group_limit_reached_message = (
+            f'{answers_data["group_limit_reached"][sender_lang_code]}'
+        )
+
     except KeyError as e:
         logger.exception(e)
         return
+
+    if not reserve_group_creation(notification.state_manager, sender):
+        notification.answer(group_limit_reached_message)
+        notification.state_manager.update_state(
+            notification.sender,
+            States.MENU.value,
+        )
+        return main_menu_menu_handler(notification)
 
     group_response = notification.api.groups.createGroup(
         group_name,

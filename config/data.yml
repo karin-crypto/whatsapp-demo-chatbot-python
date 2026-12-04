@@ -197,6 +197,13 @@ group_created_message:
   es: "El grupo con el chatbot se ha creado correctamente. Puedes seguir el enlace\n"
   ar: ""
   kz: "Чат-ботпен топ сәтті құрылды,келесі сілтеме бойынша өте аласыз\n"
+group_limit_reached:
+  ru: "👥 Лимит создания групп в демо-боте исчерпан, новая группа не будет создана.\n"
+  en: "👥 The demo bot's group creation limit has been reached, so no new group will be created.\n"
+  he: "👥 הגעת למגבלת יצירת הקבוצות של בוט ההדגמה, לכן לא תיווצר קבוצה חדשה.\n"
+  es: "👥 Se ha alcanzado el límite de creación de grupos del bot de demostración, por lo que no se creará un grupo nuevo.\n"
+  ar: ""
+  kz: "👥 Демо-боттағы топ құру лимиті таусылды, жаңа топ құрылмайды.\n"
 send_group_message:
   ru: "👥 Группа “Группа с демо чат ботом” создана методом *CreateGroup*, далее в группе была установлена аватарка методом *SetGroupPicture* и отправлено сообщение методом *sendMessage*.\n\nЧтобы узнать как работать с методами групп пройдите по ссылке\n"
   en: "👥 The group “Group with demo chat bot” was created using the *CreateGroup* method, then an avatar was set in the group using the *SetGroupPicture* method and a message was sent using the *sendMessage* method.\n\nTo learn how to work with group methods, follow the link\n"
