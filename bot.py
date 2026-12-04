@@ -1,11 +1,25 @@
+from concurrent.futures import ThreadPoolExecutor, wait
 from os.path import basename
 from re import IGNORECASE
 from urllib.parse import urlparse
 from whatsapp_chatbot_python import GreenAPIBot, Notification
 from whatsapp_chatbot_python.filters import TEXT_TYPES
-from whatsapp_chatgpt_python import WhatsappGptBot
 from yaml import safe_load
 
+from internal.chat_gpt import (
+    INLINE_WAIT_SECONDS,
+    MAX_COMPLETION_TOKENS,
+    MAX_INPUT_CHARACTERS,
+    MAX_PROMPT_CHARACTERS,
+    MAX_PROMPTS_PER_SENDER,
+    PROMPT_TOO_LONG_ANSWER_KEY,
+    QUOTA_WINDOW_SECONDS,
+    REQUEST_TIMEOUT,
+    WORKER_THREADS,
+    BoundedWhatsappGptBot,
+    SenderQuota,
+    get_prompt_text,
+)
 from internal.config import init_config
 from internal.envs import init_envs
 from internal.logger import init_logger
@@ -28,14 +42,21 @@ config = init_config(envs=envs, logger=logger)
 with open(YAML_DATA_RELATIVE_PATH, encoding="utf8") as f:
     answers_data = safe_load(f)
 
-gpt_bot = WhatsappGptBot(
+gpt_bot = BoundedWhatsappGptBot(
     id_instance=config.user_id,
     api_token_instance=config.api_token_id,
     openai_api_key=config.openai_api_key,
     model="gpt-4o",
     system_message="You are a helpful assistant in a WhatsApp chat. Be concise and accurate in your responses.",
     max_history_length=10,
-    temperature=0.7
+    temperature=0.7,
+    max_completion_tokens=MAX_COMPLETION_TOKENS,
+    max_input_characters=MAX_INPUT_CHARACTERS,
+    request_timeout=REQUEST_TIMEOUT,
+)
+chat_gpt_quota = SenderQuota(MAX_PROMPTS_PER_SENDER, QUOTA_WINDOW_SECONDS)
+chat_gpt_executor = ThreadPoolExecutor(
+    max_workers=WORKER_THREADS, thread_name_prefix="chat-gpt"
 )
 
 bot = GreenAPIBot(
@@ -1019,7 +1040,39 @@ def chat_gpt_handler(notification: Notification) -> None:
 
             return main_menu_menu_handler(notification)
 
-    gpt_bot.process_chat_sync(notification)
+    prompt_too_long_text = answers_data[PROMPT_TOO_LONG_ANSWER_KEY][sender_lang_code].format(
+        max_characters=MAX_PROMPT_CHARACTERS
+    )
+
+    if len(get_prompt_text(notification)) > MAX_PROMPT_CHARACTERS:
+        notification.answer(prompt_too_long_text)
+        return
+
+    rejection_key = chat_gpt_quota.acquire(sender)
+    if rejection_key:
+        notification.answer(answers_data[rejection_key][sender_lang_code])
+        return
+
+    try:
+        future = chat_gpt_executor.submit(
+            chat_gpt_worker, notification, sender, prompt_too_long_text
+        )
+    except Exception:
+        chat_gpt_quota.release(sender)
+        raise
+
+    # Fast replies are sent before the next notification is taken; slow ones
+    # finish in the background so the receive loop keeps serving other senders.
+    wait([future], timeout=INLINE_WAIT_SECONDS)
+
+
+def chat_gpt_worker(
+    notification: Notification, sender: str, oversized_answer: str
+) -> None:
+    try:
+        gpt_bot.process_chat_sync(notification, oversized_answer)
+    finally:
+        chat_gpt_quota.release(sender)
 
 
 @bot.router.poll_update_message()
