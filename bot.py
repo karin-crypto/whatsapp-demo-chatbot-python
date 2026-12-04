@@ -11,10 +11,12 @@ from internal.envs import init_envs
 from internal.logger import init_logger
 from internal.utils import (
     AVAILABLE_LANGUAGES,
+    CHAT_GPT_CHAT_KEY,
     LANGUAGE_CODE_KEY,
     States,
     debug_profiler,
     get_main_menu_image_by_lang_code,
+    is_private_chat,
     sender_state_data_updater,
     sender_state_reset,
 )
@@ -673,6 +675,15 @@ def main_menu_option_14_handler(notification: Notification) -> None:
         logger.exception(e)
         return
 
+    # ChatGPT replies are posted by the bot account, so they are only allowed
+    # in the sender's own private chat, never in a group.
+    if not is_private_chat(notification):
+        try:
+            notification.answer(answers_data["chat_gpt_private_only"][sender_lang_code])
+        except KeyError:
+            notification.answer("ChatGPT is only available in a private chat with the bot.")
+        return
+
     if not config.openai_api_key:
         try:
             error_message = answers_data["chat_gpt_error"][sender_lang_code]
@@ -684,6 +695,10 @@ def main_menu_option_14_handler(notification: Notification) -> None:
     notification.state_manager.update_state(
         notification.sender,
         States.CHAT_GPT.value,
+    )
+    notification.state_manager.update_state_data(
+        notification.sender,
+        {CHAT_GPT_CHAT_KEY: notification.chat},
     )
 
     notification.answer(chat_gpt_intro_text)
@@ -986,11 +1001,22 @@ def chat_gpt_handler(notification: Notification) -> None:
     """
     Handler for messages in the CHAT_GPT state.
     Simply forwards the message to your WhatsappGptBot for processing.
+
+    The state is stored per sender, so a message from any other chat
+    than the private chat that started the session is ignored.
     """
+    sender = notification.sender
+    sender_state_data = notification.state_manager.get_state_data(sender) or {}
+
+    if (
+        not is_private_chat(notification)
+        or notification.chat != sender_state_data.get(CHAT_GPT_CHAT_KEY)
+    ):
+        return
+
     if sender_state_data_updater(notification):
         return initial_handler(notification)
 
-    sender = notification.sender
     sender_state_data = notification.state_manager.get_state_data(sender)
     message_text = notification.message_text
 
@@ -1015,6 +1041,10 @@ def chat_gpt_handler(notification: Notification) -> None:
             notification.state_manager.update_state(
                 notification.sender,
                 States.MENU.value,
+            )
+            notification.state_manager.update_state_data(
+                notification.sender,
+                {CHAT_GPT_CHAT_KEY: None},
             )
 
             return main_menu_menu_handler(notification)
