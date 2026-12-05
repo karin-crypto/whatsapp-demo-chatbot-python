@@ -466,7 +466,10 @@ def main_menu_option_9_handler(notification: Notification) -> None:
     if sender_state_data_updater(notification):
         return initial_handler(notification)
 
+    # Notification.chat and Notification.sender re-read the event on every
+    # access, so both ids are read once and only these values are used below.
     sender = notification.sender
+    chat_id = notification.chat
     sender_state_data = notification.state_manager.get_state_data(sender)
 
     try:
@@ -480,18 +483,33 @@ def main_menu_option_9_handler(notification: Notification) -> None:
         avatar_not_found_answer_text = (
             f'{answers_data["avatar_not_found"][sender_lang_code]}'
         )
+        avatar_private_chat_only_text = (
+            f'{answers_data["avatar_private_chat_only"][sender_lang_code]}'
+        )
 
     except KeyError as e:
         logger.exception(e)
         return
 
-    notification.answer(ninth_option_answer_text, link_preview=config.link_preview, typing_time=1000)
-    green_api_response = notification.api.serviceMethods.getAvatar(notification.sender)
+    # The avatar may only be delivered to the sender's own private chat,
+    # never to a group or any other chat the request arrived from.
+    if not sender or chat_id != sender:
+        if chat_id:
+            notification.api.sending.sendMessage(chat_id, avatar_private_chat_only_text)
+        return
+
+    notification.api.sending.sendMessage(
+        chat_id,
+        ninth_option_answer_text,
+        linkPreview=config.link_preview,
+        typingTime=1000,
+    )
+    green_api_response = notification.api.serviceMethods.getAvatar(sender)
 
     try:
         avatar_url = green_api_response.data["urlAvatar"]
         if not avatar_url:
-            notification.answer(avatar_not_found_answer_text)
+            notification.api.sending.sendMessage(chat_id, avatar_not_found_answer_text)
             return
 
     except KeyError as e:
@@ -508,7 +526,7 @@ def main_menu_option_9_handler(notification: Notification) -> None:
         avatar_filename = "avatar"
 
     notification.api.sending.sendFileByUrl(
-        notification.chat,
+        chat_id,
         avatar_url,
         avatar_filename,
         caption=caption_text,

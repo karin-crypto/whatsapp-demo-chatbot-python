@@ -162,6 +162,13 @@ avatar_not_found:
   es: "No tienes foto de avatar"
   ar: ""
   kz: "Сізде аватар суреті жоқ"
+avatar_private_chat_only:
+  ru: "Картинку аватара можно получить только в личном чате с ботом"
+  en: "The avatar picture can only be requested in a private chat with the bot"
+  he: "ניתן לבקש את תמונת האווטאר רק בצ'אט פרטי עם הבוט"
+  es: "La foto de avatar solo se puede solicitar en un chat privado con el bot"
+  ar: ""
+  kz: "Аватар суретін тек ботпен жеке чатта сұрауға болады"
 send_link_message_preview:
   ru: "*Сообщение с превью* отправлено через метод sendMessage.\nМетод *sendMessage* позволяет отправлять текст и сообщения с ссылкой.\n\nЧтобы узнать как работает метод, пройдите по ссылке\n"
   en: "*This message with preview* was sent via sendMessage method.\nThe *sendMessage* method allows you to send text and messages with a link.\n\nIf you want to know how the method works, follow the link\n"
