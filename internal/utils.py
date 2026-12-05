@@ -27,6 +27,7 @@ AVAILABLE_LANGUAGES = {
 
 LANGUAGE_CODE_KEY = "language_code"
 LAST_INTERACTION_KEY = "last_interaction_ts"
+PRIVATE_CHAT_SUFFIX = "@c.us"
 
 
 def api_token_log_hider(token: str | None) -> str:
@@ -69,6 +70,29 @@ def get_main_menu_image_by_lang_code(lang_code: str) -> Tuple[str, str]:
     )
 
     return image_path, image_name
+
+
+def get_sender_private_chat(notification: Notification) -> str | None:
+    """
+    Returns notification's chat id if it is the sender's own private chat,
+    otherwise `None` (group, broadcast or someone else's chat).
+
+    `notification.chat` is re-read from the event on every access, so replies
+    carrying the sender's personal data must be sent to the returned value.
+    """
+
+    sender = notification.sender
+    chat = notification.chat
+
+    if (
+        not isinstance(chat, str)
+        or chat != sender
+        or not chat.endswith(PRIVATE_CHAT_SUFFIX)
+        or not chat[: -len(PRIVATE_CHAT_SUFFIX)]
+    ):
+        return None
+
+    return chat
 
 
 def sender_state_reset(
