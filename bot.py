@@ -15,6 +15,7 @@ from internal.utils import (
     States,
     debug_profiler,
     get_main_menu_image_by_lang_code,
+    get_sender_private_chat,
     sender_state_data_updater,
     sender_state_reset,
 )
@@ -342,11 +343,14 @@ def main_menu_option_6_handler(notification: Notification) -> None:
     "Send contact" option handler for senders with `MENU` state.
     """
 
+    private_chat = get_sender_private_chat(notification)
+    if private_chat is None:
+        return
+
     if sender_state_data_updater(notification):
         return initial_handler(notification)
 
-    sender = notification.sender
-    sender_state_data = notification.state_manager.get_state_data(sender)
+    sender_state_data = notification.state_manager.get_state_data(private_chat)
 
     try:
         sender_lang_code = sender_state_data[LANGUAGE_CODE_KEY]
@@ -359,11 +363,16 @@ def main_menu_option_6_handler(notification: Notification) -> None:
         logger.exception(e)
         return
 
-    notification.answer(sixth_option_answer_text, link_preview=config.link_preview, typing_time=1000)
+    notification.api.sending.sendMessage(
+        private_chat,
+        sixth_option_answer_text,
+        linkPreview=config.link_preview,
+        typingTime=1000,
+    )
     notification.api.sending.sendContact(
-        notification.chat,
+        private_chat,
         contact={
-            "phoneContact": notification.sender.split("@")[0],
+            "phoneContact": private_chat.split("@")[0],
             "firstName": notification.event["senderData"]["senderName"],
         },
         typingTime=1000,
@@ -463,11 +472,14 @@ def main_menu_option_9_handler(notification: Notification) -> None:
     "Getting image of sender's avatar" option handler for senders with `MENU` state.
     """
 
+    private_chat = get_sender_private_chat(notification)
+    if private_chat is None:
+        return
+
     if sender_state_data_updater(notification):
         return initial_handler(notification)
 
-    sender = notification.sender
-    sender_state_data = notification.state_manager.get_state_data(sender)
+    sender_state_data = notification.state_manager.get_state_data(private_chat)
 
     try:
         sender_lang_code = sender_state_data[LANGUAGE_CODE_KEY]
@@ -485,13 +497,20 @@ def main_menu_option_9_handler(notification: Notification) -> None:
         logger.exception(e)
         return
 
-    notification.answer(ninth_option_answer_text, link_preview=config.link_preview, typing_time=1000)
-    green_api_response = notification.api.serviceMethods.getAvatar(notification.sender)
+    notification.api.sending.sendMessage(
+        private_chat,
+        ninth_option_answer_text,
+        linkPreview=config.link_preview,
+        typingTime=1000,
+    )
+    green_api_response = notification.api.serviceMethods.getAvatar(private_chat)
 
     try:
         avatar_url = green_api_response.data["urlAvatar"]
         if not avatar_url:
-            notification.answer(avatar_not_found_answer_text)
+            notification.api.sending.sendMessage(
+                private_chat, avatar_not_found_answer_text
+            )
             return
 
     except KeyError as e:
@@ -508,7 +527,7 @@ def main_menu_option_9_handler(notification: Notification) -> None:
         avatar_filename = "avatar"
 
     notification.api.sending.sendFileByUrl(
-        notification.chat,
+        private_chat,
         avatar_url,
         avatar_filename,
         caption=caption_text,
