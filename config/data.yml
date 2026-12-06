@@ -197,6 +197,13 @@ group_created_message:
   es: "El grupo con el chatbot se ha creado correctamente. Puedes seguir el enlace\n"
   ar: ""
   kz: "Чат-ботпен топ сәтті құрылды,келесі сілтеме бойынша өте аласыз\n"
+group_not_created_message:
+  ru: "😔 Группа не была создана. Пожалуйста, попробуйте снова через несколько минут"
+  en: "😔 The group was not created. Please try again in a few minutes"
+  he: "😔 הקבוצה לא נוצרה. אנא נסה שוב בעוד מספר דקות"
+  es: "😔 El grupo no se ha creado. Por favor, inténtalo de nuevo en unos minutos"
+  ar: ""
+  kz: "😔 Топ құрылмады. Бірнеше минуттан кейін қайталап көріңіз"
 send_group_message:
   ru: "👥 Группа “Группа с демо чат ботом” создана методом *CreateGroup*, далее в группе была установлена аватарка методом *SetGroupPicture* и отправлено сообщение методом *sendMessage*.\n\nЧтобы узнать как работать с методами групп пройдите по ссылке\n"
   en: "👥 The group “Group with demo chat bot” was created using the *CreateGroup* method, then an avatar was set in the group using the *SetGroupPicture* method and a message was sent using the *sendMessage* method.\n\nTo learn how to work with group methods, follow the link\n"

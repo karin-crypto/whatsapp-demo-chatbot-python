@@ -15,6 +15,7 @@ from internal.utils import (
     States,
     debug_profiler,
     get_main_menu_image_by_lang_code,
+    response_data,
     sender_state_data_updater,
     sender_state_reset,
 )
@@ -488,14 +489,9 @@ def main_menu_option_9_handler(notification: Notification) -> None:
     notification.answer(ninth_option_answer_text, link_preview=config.link_preview, typing_time=1000)
     green_api_response = notification.api.serviceMethods.getAvatar(notification.sender)
 
-    try:
-        avatar_url = green_api_response.data["urlAvatar"]
-        if not avatar_url:
-            notification.answer(avatar_not_found_answer_text)
-            return
-
-    except KeyError as e:
-        logger.exception(e)
+    avatar_url = response_data(green_api_response).get("urlAvatar")
+    if not avatar_url or not isinstance(avatar_url, str):
+        notification.answer(avatar_not_found_answer_text)
         return
 
     try:
@@ -1133,43 +1129,49 @@ def group_creation_1_option_handler(notification: Notification) -> None:
             f'{answers_data["links"][sender_lang_code]["groups_documentation"]}'
         )
 
+        group_created_message = (
+            f'{answers_data["group_created_message"][sender_lang_code]}'
+        )
+        answer_message = (
+            f'{answers_data["group_not_created_message"][sender_lang_code]}'
+        )
+
     except KeyError as e:
         logger.exception(e)
         return
-
-    group_response = notification.api.groups.createGroup(
-        group_name,
-        [bot.api.account.getSettings().data["wid"], sender],
-    )
 
     try:
-        if group_response.data["created"]:
+        bot_wid = response_data(bot.api.account.getSettings()).get("wid")
 
-            group_picture_response = notification.api.groups.setGroupPicture(
-                f'{group_response.data["chatId"]}',
-                "media/green-api-full.png",
+        group_data = {}
+        if bot_wid:
+            group_data = response_data(
+                notification.api.groups.createGroup(group_name, [bot_wid, sender])
             )
 
-            if group_picture_response.data["setGroupPicture"]:
-                notification.api.sending.sendMessage(
-                    f'{group_response.data["chatId"]}',
-                    img_set_success_message,
-                )
+        group_chat_id = group_data.get("chatId")
 
-            else:
-                notification.api.sending.sendMessage(
-                    f'{group_response.data["chatId"]}',
-                    img_set_fail_message,
+        if group_data.get("created") and group_chat_id:
+            group_picture_data = response_data(
+                notification.api.groups.setGroupPicture(
+                    f"{group_chat_id}",
+                    "media/green-api-full.png",
                 )
+            )
 
             answer_message = (
-                f'{answers_data["group_created_message"][sender_lang_code]}'
-                f'{group_response.data["groupInviteLink"]}'
+                f'{group_created_message}{group_data.get("groupInviteLink", "")}'
             )
 
-    except KeyError as e:
+            notification.api.sending.sendMessage(
+                f"{group_chat_id}",
+                img_set_success_message
+                if group_picture_data.get("setGroupPicture")
+                else img_set_fail_message,
+            )
+
+    except Exception as e:
         logger.exception(e)
-        return
 
     notification.answer(answer_message)
 
