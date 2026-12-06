@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from logging import Logger
 from time import time
-from typing import TYPE_CHECKING, Callable, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple
 
 from whatsapp_chatbot_python import BaseStates
 
 if TYPE_CHECKING:
+    from whatsapp_api_client_python.response import Response
     from whatsapp_chatbot_python import Notification
 
 
@@ -127,10 +128,27 @@ def sender_state_data_updater(notification: Notification) -> bool:
     return False
 
 
+def response_data(response: Response) -> Dict[str, Any]:
+    """
+    Returns the JSON body of a GREEN API response as a dict.
+
+    The API client sets `data` only for HTTP 200 (and to a string when the
+    body is not JSON), so any failed request yields an empty dict here.
+    """
+
+    data = getattr(response, "data", None)
+    return data if isinstance(data, dict) else {}
+
+
 def debug_profiler(logger: Logger):
     """
     Simple decorator for sending some usefull
-    logs into debug logger. Only for local dev.
+    logs into debug logger.
+
+    It also logs and swallows any exception raised by the handler:
+    `GreenAPIBot.run_forever` deletes a notification only after its handler
+    returns, so an escaping exception makes the bot receive the same
+    notification again and again and stop serving every other chat.
     """
 
     def outer(func: Callable):
@@ -146,7 +164,11 @@ def debug_profiler(logger: Logger):
                 f"{notification.state_manager.storage}"
             )
 
-            result = func(*args, **kwargs)
+            try:
+                result = func(*args, **kwargs)
+            except Exception as e:
+                logger.exception(e)
+                result = None
 
             logger.debug(
                 "Notification storage: (after handling): "
