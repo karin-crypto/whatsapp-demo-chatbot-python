@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 from logging import Logger
 from time import time
 from typing import TYPE_CHECKING, Callable, Tuple
@@ -27,6 +29,52 @@ AVAILABLE_LANGUAGES = {
 
 LANGUAGE_CODE_KEY = "language_code"
 LAST_INTERACTION_KEY = "last_interaction_ts"
+
+# WhatsApp profile names are limited to 25 characters.
+MAX_DISPLAY_NAME_LENGTH = 25
+WHATSAPP_FORMAT_CHARACTERS = frozenset("*_~`")
+# WhatsApp turns URLs and bare domains in plain text into links,
+# so a name that looks like one must not be echoed at all.
+LINK_LIKE_PATTERN = re.compile(
+    r"[a-z][a-z0-9+.\-]*:|[^\W_][.\u3002\uff0e\uff61][^\W\d_]{2,}|/",
+    re.IGNORECASE,
+)
+
+
+def sanitize_display_name(raw_name: object) -> str:
+    """
+    Make a sender-controlled display name safe to place in an outgoing message.
+
+    Removes WhatsApp formatting characters, line breaks and other control or
+    invisible characters, collapses whitespace and caps the length. Returns an
+    empty string when the result still looks like a link.
+    """
+
+    if not isinstance(raw_name, str):
+        return ""
+
+    kept = []
+    for character in raw_name:
+        if character in WHATSAPP_FORMAT_CHARACTERS:
+            continue
+        category = unicodedata.category(character)
+        if category in ("Zl", "Zp") or character.isspace():
+            kept.append(" ")
+        elif category.startswith("C"):
+            continue
+        else:
+            kept.append(character)
+
+    name = " ".join("".join(kept).split())
+    name = name[:MAX_DISPLAY_NAME_LENGTH].strip()
+
+    normalized = unicodedata.normalize("NFKC", name)
+    if any(character in WHATSAPP_FORMAT_CHARACTERS for character in normalized):
+        return ""
+    if LINK_LIKE_PATTERN.search(normalized):
+        return ""
+
+    return name
 
 
 def api_token_log_hider(token: str | None) -> str:

@@ -15,6 +15,7 @@ from internal.utils import (
     States,
     debug_profiler,
     get_main_menu_image_by_lang_code,
+    sanitize_display_name,
     sender_state_data_updater,
     sender_state_reset,
 )
@@ -111,7 +112,7 @@ def set_language_handler(notification: Notification) -> None:
     try:
         answer_text = (
             f'{answers_data["welcome_message"][chosen_language_code]}'
-            f'*{notification.event["senderData"]["senderName"]}*!'
+            f'{sanitize_display_name(notification.event["senderData"]["senderName"])}!'
             f'{answers_data["menu"][chosen_language_code]}'
         )
     except KeyError as e:
@@ -364,7 +365,10 @@ def main_menu_option_6_handler(notification: Notification) -> None:
         notification.chat,
         contact={
             "phoneContact": notification.sender.split("@")[0],
-            "firstName": notification.event["senderData"]["senderName"],
+            "firstName": (
+                sanitize_display_name(notification.event["senderData"]["senderName"])
+                or notification.sender.split("@")[0]
+            ),
         },
         typingTime=1000,
     )
@@ -886,7 +890,7 @@ def main_menu_stop_handler(notification: Notification) -> None:
         sender_lang_code = sender_state_data[LANGUAGE_CODE_KEY]
         stop_option_answer_text = (
             f'{answers_data["stop_message"][sender_lang_code]}'
-            f'*{notification.event["senderData"]["senderName"]}*!'
+            f'{sanitize_display_name(notification.event["senderData"]["senderName"])}!'
         )
 
     except KeyError as e:
