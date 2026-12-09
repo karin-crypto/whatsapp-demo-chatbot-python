@@ -1171,11 +1171,14 @@ def group_creation_1_option_handler(notification: Notification) -> None:
         logger.exception(e)
         return
 
-    notification.answer(answer_message)
+    # The invite link grants membership in the new group, so it must go only
+    # to the requester's private chat, never to the chat (possibly a group)
+    # the request came from.
+    notification.api.sending.sendMessage(sender, answer_message)
 
     # Updating sender's state to MENU value
     notification.state_manager.update_state(
-        notification.sender,
+        sender,
         States.MENU.value,
     )
 
