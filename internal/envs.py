@@ -35,6 +35,14 @@ class Envs(BaseSettings):
     spring_cloud_config_uri: str = Field("", env="SPRING_CLOUD_CONFIG_URI")
     link_preview: bool = Field(True, env="LINK_PREVIEW")
 
+    # Limits on WhatsApp API calls made while answering inbound messages,
+    # per sender and for all senders together, within one window
+    outbound_quota_per_sender: int = Field(9, env="OUTBOUND_QUOTA_PER_SENDER")
+    outbound_quota_global: int = Field(12, env="OUTBOUND_QUOTA_GLOBAL")
+    outbound_quota_window_seconds: int = Field(
+        86400, env="OUTBOUND_QUOTA_WINDOW_SECONDS"
+    )
+
     @model_validator(mode="after")
     def debug_mode_validator(self):
         """

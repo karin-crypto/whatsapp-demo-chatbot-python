@@ -9,6 +9,7 @@ from yaml import safe_load
 from internal.config import init_config
 from internal.envs import init_envs
 from internal.logger import init_logger
+from internal.quota import OutboundQuota, install_outbound_quota
 from internal.utils import (
     AVAILABLE_LANGUAGES,
     LANGUAGE_CODE_KEY,
@@ -50,6 +51,17 @@ bot = GreenAPIBot(
         "keepOnlineStatus": "yes",
         "pollMessageWebhook": "yes",
     },
+)
+
+install_outbound_quota(
+    bot,
+    OutboundQuota(
+        per_sender_limit=envs.outbound_quota_per_sender,
+        global_limit=envs.outbound_quota_global,
+        window_seconds=envs.outbound_quota_window_seconds,
+    ),
+    logger,
+    extra_apis=(gpt_bot.api,),
 )
 
 
