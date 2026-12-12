@@ -1,3 +1,5 @@
+from collections import OrderedDict
+from dataclasses import dataclass
 from os.path import basename
 from re import IGNORECASE
 from urllib.parse import urlparse
@@ -51,6 +53,74 @@ bot = GreenAPIBot(
         "pollMessageWebhook": "yes",
     },
 )
+
+MAX_TRACKED_POLLS = 1000
+sent_polls: "OrderedDict[str, SentPoll]" = OrderedDict()
+
+
+@dataclass(frozen=True)
+class SentPoll:
+    chat: str
+    requester: str
+    lang_code: str
+
+
+def remember_sent_poll(
+    id_message: str, chat: str, requester: str, lang_code: str
+) -> None:
+    sent_polls[id_message] = SentPoll(chat, requester, lang_code)
+    while len(sent_polls) > MAX_TRACKED_POLLS:
+        sent_polls.popitem(last=False)
+
+
+# Registered before every other handler so that poll updates never reach
+# the state-driven handlers (they are tried in order and the first match wins).
+@bot.router.poll_update_message()
+@debug_profiler(logger=logger)
+def polls_handler(notification: Notification) -> None:
+    """
+    Handler for votes on polls this bot sent.
+
+    Votes on any other poll are ignored. A vote never creates,
+    refreshes or resets session state.
+    """
+
+    try:
+        poll_data = notification.event["messageData"]["pollMessageData"]
+        stanza_id = poll_data["stanzaId"]
+        votes = poll_data["votes"]
+    except KeyError as e:
+        logger.exception(e)
+        return
+
+    poll = sent_polls.get(stanza_id)
+    if poll is None:
+        return
+
+    voter = notification.sender
+    if notification.chat != poll.chat or voter != poll.requester:
+        return
+
+    try:
+        poll_replies = {
+            f'{answers_data[f"poll_option_{i}"][poll.lang_code]}':
+                answers_data[f"poll_answer_{i}"][poll.lang_code]
+            for i in (1, 2, 3)
+        }
+
+        for vote_data in votes:
+            if voter not in vote_data["optionVoters"]:
+                continue
+
+            reply = poll_replies.get(vote_data["optionName"])
+            if reply is not None:
+                notification.api.sending.sendMessage(
+                    poll.chat, f"{reply}", typingTime=1000
+                )
+
+    except KeyError as e:
+        logger.exception(e)
+        return
 
 
 @bot.router.message(type_message=TEXT_TYPES, state=None)
@@ -444,12 +514,23 @@ def main_menu_option_8_handler(notification: Notification) -> None:
         return
 
     notification.answer(eighth_option_answer_text, link_preview=config.link_preview, typing_time=1000)
-    notification.answer_with_poll(
+    poll_response = notification.answer_with_poll(
         message=poll_question_text,
         options=poll_options,
         multiple_answers=False,
         typing_time = 1000
     )
+
+    try:
+        if poll_response is not None and poll_response.code == 200:
+            remember_sent_poll(
+                poll_response.data["idMessage"],
+                notification.chat,
+                sender,
+                sender_lang_code,
+            )
+    except (KeyError, TypeError) as e:
+        logger.exception(e)
 
 
 @bot.router.message(
@@ -1020,58 +1101,6 @@ def chat_gpt_handler(notification: Notification) -> None:
             return main_menu_menu_handler(notification)
 
     gpt_bot.process_chat_sync(notification)
-
-
-@bot.router.poll_update_message()
-@debug_profiler(logger=logger)
-def polls_handler(notification: Notification) -> None:
-    """
-    Handler for senders with any state, only for polls
-    (sender answer poll -> this handler works)
-    """
-
-    if sender_state_data_updater(notification):
-        return initial_handler(notification)
-
-    sender = notification.sender
-    sender_state_data = notification.state_manager.get_state_data(sender)
-
-    try:
-        sender_lang_code = sender_state_data[LANGUAGE_CODE_KEY]
-        votes = notification.event["messageData"]["pollMessageData"]["votes"]
-    except KeyError as e:
-        logger.exception(e)
-        return
-
-    try:
-
-        for vote_data in votes:
-            voters = vote_data["optionVoters"]
-            option_name = vote_data["optionName"]
-
-            if voters:
-                if option_name == f'{answers_data["poll_option_1"][sender_lang_code]}':
-                    notification.answer(
-                        f'{answers_data["poll_answer_1"][sender_lang_code]}', typing_time=1000
-                    )
-
-                elif (
-                        option_name == f'{answers_data["poll_option_2"][sender_lang_code]}'
-                ):
-                    notification.answer(
-                        f'{answers_data["poll_answer_2"][sender_lang_code]}', typing_time=1000
-                    )
-
-                elif (
-                        option_name == f'{answers_data["poll_option_3"][sender_lang_code]}'
-                ):
-                    notification.answer(
-                        f'{answers_data["poll_answer_3"][sender_lang_code]}', typing_time=1000
-                    )
-
-    except KeyError as e:
-        logger.exception(e)
-        return
 
 
 @bot.router.message(
