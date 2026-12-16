@@ -127,6 +127,16 @@ def sender_state_data_updater(notification: Notification) -> bool:
     return False
 
 
+def is_private_chat_with_sender(notification: Notification) -> bool:
+    """
+    Returns `True` only when the notification came from a one-to-one chat
+    with its sender. Anything sent to a group chat id reaches every member.
+    """
+
+    chat = notification.chat
+    return bool(chat) and chat == notification.sender and chat.endswith("@c.us")
+
+
 def debug_profiler(logger: Logger):
     """
     Simple decorator for sending some usefull
