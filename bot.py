@@ -35,8 +35,23 @@ gpt_bot = WhatsappGptBot(
     model="gpt-4o",
     system_message="You are a helpful assistant in a WhatsApp chat. Be concise and accurate in your responses.",
     max_history_length=10,
-    temperature=0.7
+    temperature=0.7,
+    session_timeout=300,
 )
+
+
+def is_private_chat(notification: Notification) -> bool:
+    """
+    ChatGPT transcripts are stored per chat id, so the mode is only safe
+    where the chat id belongs to exactly one person: their private chat.
+    """
+
+    chat = notification.chat
+    return bool(chat) and chat == notification.sender and not chat.endswith("@g.us")
+
+
+def reset_chat_gpt_session(notification: Notification) -> None:
+    gpt_bot.sessions.pop(notification.chat, None)
 
 bot = GreenAPIBot(
     config.user_id,
@@ -681,6 +696,15 @@ def main_menu_option_14_handler(notification: Notification) -> None:
             notification.answer("OpenAI API key is not configured. ChatGPT feature is unavailable.")
         return
 
+    if not is_private_chat(notification):
+        try:
+            notification.answer(answers_data["chat_gpt_private_only"][sender_lang_code])
+        except KeyError:
+            notification.answer("ChatGPT is only available in a private chat with the bot.")
+        return
+
+    reset_chat_gpt_session(notification)
+
     notification.state_manager.update_state(
         notification.sender,
         States.CHAT_GPT.value,
@@ -964,10 +988,12 @@ def interactive_buttons_handler(notification: Notification) -> None:
         selected_text = button_data.get("selectedDisplayText")
 
         if selected_id == "1":
+            reset_chat_gpt_session(notification)
             notification.state_manager.update_state(sender, States.MENU.value)
             return main_menu_menu_handler(notification)
             
         elif selected_id == "2":
+            reset_chat_gpt_session(notification)
             notification.state_manager.update_state(sender, States.MENU.value)
             return main_menu_stop_handler(notification)
             
@@ -987,7 +1013,15 @@ def chat_gpt_handler(notification: Notification) -> None:
     Handler for messages in the CHAT_GPT state.
     Simply forwards the message to your WhatsappGptBot for processing.
     """
+    # Sender state is shared across chats, so a sender in this mode can
+    # still write in a group; those messages must never reach the model.
+    if not is_private_chat(notification):
+        return
+
+    gpt_bot.cleanup_sessions()
+
     if sender_state_data_updater(notification):
+        reset_chat_gpt_session(notification)
         return initial_handler(notification)
 
     sender = notification.sender
@@ -1012,6 +1046,7 @@ def chat_gpt_handler(notification: Notification) -> None:
         lang_exit_keywords = exit_keywords.get(sender_lang_code, exit_keywords["en"])
 
         if any(keyword.lower() in message_text.lower() for keyword in lang_exit_keywords):
+            reset_chat_gpt_session(notification)
             notification.state_manager.update_state(
                 notification.sender,
                 States.MENU.value,
