@@ -15,6 +15,7 @@ from internal.utils import (
     States,
     debug_profiler,
     get_main_menu_image_by_lang_code,
+    is_private_chat_with_sender,
     sender_state_data_updater,
     sender_state_reset,
 )
@@ -582,9 +583,16 @@ def main_menu_option_11_handler(notification: Notification) -> None:
         eleventh_option_answer_text = (
             f'{answers_data["add_to_contact"][sender_lang_code]}'
         )
+        private_chat_required_text = (
+            f'{answers_data["group_creation_private_chat_only"][sender_lang_code]}'
+        )
 
     except KeyError as e:
         logger.exception(e)
+        return
+
+    if not is_private_chat_with_sender(notification):
+        notification.answer(private_chat_required_text)
         return
 
     notification.answer(eleventh_option_answer_text)
@@ -1133,8 +1141,16 @@ def group_creation_1_option_handler(notification: Notification) -> None:
             f'{answers_data["links"][sender_lang_code]["groups_documentation"]}'
         )
 
+        private_chat_required_text = (
+            f'{answers_data["group_creation_private_chat_only"][sender_lang_code]}'
+        )
+
     except KeyError as e:
         logger.exception(e)
+        return
+
+    if not is_private_chat_with_sender(notification):
+        notification.answer(private_chat_required_text)
         return
 
     group_response = notification.api.groups.createGroup(

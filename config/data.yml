@@ -183,6 +183,13 @@ add_to_contact:
   es: "👥 Para crear el grupo correctamente, por favor, agrega el contacto del bot.\nDespués de agregar el contacto, confirma la adición\n\n*1* - agregado, se puede crear el grupo\n*0* - no agregaré"
   ar: ""
   kz: "👥 Группаны дұрыс құру үшін, бот контактіге қосыңыз.\nКонтактіні қосқаннан кейін қосылымды растаңыз\n\n*1* - қостым, топты құруға болады\n*0* - қоспаймын"
+group_creation_private_chat_only:
+  ru: "👥 Создание группы с ботом доступно только в личном чате. Пожалуйста, напишите боту в личные сообщения и выберите этот пункт там."
+  en: "👥 Group creation with the bot is only available in a private chat. Please message the bot directly and choose this option there."
+  he: "👥 יצירת קבוצה עם הבוט זמינה רק בצ'אט פרטי. אנא שלח הודעה ישירה לבוט ובחר באפשרות זו שם."
+  es: "👥 La creación de un grupo con el bot solo está disponible en un chat privado. Por favor, escribe al bot directamente y elige esta opción allí."
+  ar: ""
+  kz: "👥 Ботпен топ құру тек жеке чатта қолжетімді. Ботқа жеке хабарлама жазып, осы тармақты сол жерден таңдаңыз."
 group_name:
   ru: "Группа с демо чат-ботом"
   en: "Group with demo chat bot"
